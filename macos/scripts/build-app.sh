@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 APP_NAME="MacRecorder"
 DISPLAY_NAME="录屏"
 BUNDLE_ID="com.imsprojo2fan.macrecorder"
-VERSION="1.0.0"
+VERSION="1.0.7"
 DIST_DIR="$PWD/dist"
 APP="$DIST_DIR/$APP_NAME.app"
 
