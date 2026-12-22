@@ -156,7 +156,16 @@ final class AppModel: ObservableObject {
         Permissions.requestScreenAccess()
         refreshPermissions()
         if !screenPermitted {
-            errorMessage = "授予「屏幕录制」权限后，需要退出并重新打开本应用才能生效。"
+            errorMessage = "授予「屏幕录制」权限后，需要退出并重新打开本应用才能生效。若开关已打开但仍显示未授权：请把开关关掉再打开一次，然后重新打开本应用。"
+        }
+    }
+
+    func recheckPermissions() {
+        refreshPermissions()
+        if !screenPermitted {
+            errorMessage = "仍未获得屏幕录制权限。如果系统设置里的开关已打开：请把开关关掉再重新打开一次，然后退出并重新打开本应用。"
+        } else if errorMessage?.contains("屏幕录制权限") == true {
+            errorMessage = nil
         }
     }
 

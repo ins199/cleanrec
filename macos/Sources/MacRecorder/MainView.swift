@@ -487,7 +487,7 @@ struct MainView: View {
                 }
             }
             Spacer()
-            Button("重新检查") { model.refreshPermissions() }
+            Button("重新检查") { model.recheckPermissions() }
                 .controlSize(.small)
                 .buttonStyle(.link)
             Button("打开系统设置") { Permissions.openScreenSettings() }

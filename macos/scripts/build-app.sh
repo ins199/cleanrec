@@ -87,8 +87,14 @@ $ICON_PLIST
 PLIST
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
-echo "==> codesign (ad-hoc)"
-codesign --force --deep --sign - "$APP"
+echo "==> codesign (ad-hoc + 稳定的 designated requirement)"
+# 不用默认的 cdhash 要求：ad-hoc 每次重新编译 cdhash 都会变，TCC 里的
+# 「屏幕录制」授权会对不上新二进制（系统设置里开关开着但应用显示未授权）。
+# 改成只要求 bundle id，重新编译后授权仍然有效。
+codesign --force --deep --sign - \
+  -r '=designated => identifier "com.imsprojo2fan.macrecorder"' \
+  "$APP"
+codesign --verify --deep --strict "$APP"
 
 echo "完成: $APP"
 echo "启动: open \"$APP\""
