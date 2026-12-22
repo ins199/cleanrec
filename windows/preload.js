@@ -27,6 +27,7 @@ contextBridge.exposeInMainWorld('cleanrec', {
 
   hideMain: () => ipcRenderer.send('window:hide'),
   showMain: () => ipcRenderer.send('window:show'),
+  setBackgroundMode: (enabled) => ipcRenderer.invoke('window:set-background', enabled),
 
   log: (msg) => ipcRenderer.send('renderer:log', String(msg)),
   selftestDone: () => ipcRenderer.send('selftest:done'),

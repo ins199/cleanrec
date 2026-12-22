@@ -367,6 +367,21 @@ struct MainView: View {
                     defaultCombo: .defaultScreenshot,
                     hint: "选区截屏"
                 )
+
+                HStack(spacing: 8) {
+                    Image(systemName: "menubar.rectangle").foregroundStyle(.secondary)
+                    Text("常驻后台")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                    Toggle("", isOn: $model.backgroundMode)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
+                    Text(model.backgroundMode ? "不显示 Dock 图标，菜单栏常驻（关闭窗口后仍在后台）" : "显示 Dock 图标")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                }
             }
             .padding(12)
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.045)))

@@ -23,7 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Lifecycle
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        NSApp.setActivationPolicy(.regular)
+        applyActivationPolicy()
         setupMainMenu()
         setupMainWindow()
         setupStatusItem()
@@ -39,6 +39,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 NSApp.terminate(nil)
             }
         }
+    }
+
+    private func applyActivationPolicy() {
+        // 常驻后台：不显示 Dock 图标，只保留菜单栏状态项
+        NSApp.setActivationPolicy(model.backgroundMode ? .accessory : .regular)
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -235,6 +240,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.$elapsed
             .sink { [weak self] _ in
                 Task { @MainActor in self?.updateStatusButton() }
+            }
+            .store(in: &cancellables)
+
+        model.$backgroundMode
+            .dropFirst()
+            .sink { [weak self] _ in
+                Task { @MainActor in self?.applyActivationPolicy() }
             }
             .store(in: &cancellables)
     }

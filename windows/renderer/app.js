@@ -9,7 +9,8 @@ const DEFAULTS = {
   countdown: true,
   saveDir: '',
   shortcut: 'CommandOrControl+Shift+R',
-  screenshotShortcut: 'CommandOrControl+Shift+S'
+  screenshotShortcut: 'CommandOrControl+Shift+S',
+  backgroundMode: true
 };
 
 const DEFAULT_SHORTCUT = 'CommandOrControl+Shift+R';
@@ -113,6 +114,7 @@ async function init() {
   renderRecent(info.recent);
   bindEvents();
   api.onCommand(handleCommand);
+  api.setBackgroundMode(state.settings.backgroundMode !== false);
   if (info.selftest) runSelfTest();
 }
 
@@ -142,6 +144,7 @@ function applySettings() {
   }
   $('#btn-shortcut-reset').classList.toggle('hidden', s.shortcut === DEFAULT_SHORTCUT);
   $('#btn-shot-shortcut-reset').classList.toggle('hidden', s.screenshotShortcut === DEFAULT_SCREENSHOT_SHORTCUT);
+  $('#opt-background').checked = s.backgroundMode !== false;
   $('#window-row').classList.toggle('hidden', s.mode !== 'window');
   renderWindowRow();
   renderPhase();
@@ -158,6 +161,10 @@ function bindEvents() {
   $('#opt-systemAudio').addEventListener('change', (e) => persist({ systemAudio: e.target.checked }));
   $('#opt-microphone').addEventListener('change', (e) => persist({ microphone: e.target.checked }));
   $('#opt-countdown').addEventListener('change', (e) => persist({ countdown: e.target.checked }));
+  $('#opt-background').addEventListener('change', (e) => {
+    persist({ backgroundMode: e.target.checked });
+    api.setBackgroundMode(e.target.checked);
+  });
 
   $$('#seg-fps button').forEach((el) => {
     el.addEventListener('click', () => {

@@ -1,6 +1,6 @@
 const {
   app, BrowserWindow, ipcMain, desktopCapturer, screen, dialog, shell,
-  clipboard, globalShortcut, nativeImage, Menu, session
+  clipboard, globalShortcut, nativeImage, Menu, session, Tray
 } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -12,6 +12,9 @@ let frameWindow = null;
 let overlayWindow = null;
 let overlayResolve = null;
 let pendingCaptureSource = null;
+let tray = null;
+let isQuitting = false;
+let backgroundMode = true;
 
 const isSelfTest = process.argv.includes('--selftest');
 
@@ -344,8 +347,43 @@ function createMainWindow() {
   mainWindow.once('ready-to-show', () => {
     if (!isSelfTest) mainWindow.show();
   });
+  mainWindow.setSkipTaskbar(backgroundMode);
+  mainWindow.on('close', (e) => {
+    // 常驻后台：点关闭只是藏起来，缩到系统托盘
+    if (backgroundMode && !isQuitting) {
+      e.preventDefault();
+      mainWindow.hide();
+    }
+  });
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   mainWindow.on('closed', () => { mainWindow = null; });
+}
+
+function showMainWindowNow() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function createTray() {
+  if (tray) return;
+  try {
+    let img = nativeImage.createFromPath(path.join(__dirname, 'assets', 'tray.png'));
+    if (!img.isEmpty()) img = img.resize({ width: 16, height: 16 });
+    tray = new Tray(img);
+    tray.setToolTip('CleanRec 录屏 · 截屏');
+    tray.setContextMenu(Menu.buildFromTemplate([
+      { label: '显示主窗口', click: () => showMainWindowNow() },
+      { type: 'separator' },
+      { label: '开始 / 停止录制', click: () => sendCommand('toggle') },
+      { label: '选区截屏', click: () => sendCommand('screenshot-area') },
+      { type: 'separator' },
+      { label: '退出 CleanRec', click: () => { isQuitting = true; app.quit(); } }
+    ]));
+    tray.on('click', () => showMainWindowNow());
+  } catch (e) {
+    console.error('createTray failed:', e);
+  }
 }
 
 function sendCommand(cmd) {
@@ -569,6 +607,14 @@ ipcMain.on('window:show', () => {
   }
 });
 
+ipcMain.handle('window:set-background', (_e, enabled) => {
+  backgroundMode = !!enabled;
+  saveSettings({ backgroundMode });
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setSkipTaskbar(backgroundMode);
+  createTray();
+  return backgroundMode;
+});
+
 ipcMain.on('renderer:log', (_e, msg) => console.log('[renderer]', msg));
 ipcMain.on('selftest:done', () => app.quit());
 
@@ -599,7 +645,9 @@ if (!app.requestSingleInstanceLock()) {
       }
     }, { useSystemPicker: false });
 
+    backgroundMode = loadSettings().backgroundMode !== false;
     createMainWindow();
+    createTray();
 
     if (!applySavedShortcuts().ok) {
       // 已保存的快捷键不可用（被占用等），回退默认
@@ -612,11 +660,15 @@ if (!app.requestSingleInstanceLock()) {
     });
   });
 
+  app.on('before-quit', () => {
+    isQuitting = true;
+  });
+
   app.on('will-quit', () => {
     globalShortcut.unregisterAll();
   });
 
   app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') app.quit();
+    if (process.platform !== 'darwin' && !backgroundMode) app.quit();
   });
 }

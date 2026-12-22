@@ -23,6 +23,7 @@ final class AppModel: ObservableObject {
     @Published var showKeystrokes = false
     @Published var showCameraPiP = false
     @Published var countdownEnabled = true
+    @Published var backgroundMode = true
     @Published var fps = 30
     @Published var quality: VideoQuality = .original
     @Published var codec: VideoCodec = .h264
@@ -66,6 +67,7 @@ final class AppModel: ObservableObject {
         static let keystrokes = "showKeystrokes"
         static let camera = "showCameraPiP"
         static let countdown = "countdownEnabled"
+        static let backgroundMode = "backgroundMode"
         static let fps = "fps"
         static let quality = "quality"
         static let codec = "codec"
@@ -83,6 +85,7 @@ final class AppModel: ObservableObject {
         showKeystrokes = d.object(forKey: Keys.keystrokes) as? Bool ?? false
         showCameraPiP = d.object(forKey: Keys.camera) as? Bool ?? false
         countdownEnabled = d.object(forKey: Keys.countdown) as? Bool ?? true
+        backgroundMode = d.object(forKey: Keys.backgroundMode) as? Bool ?? true
         fps = d.object(forKey: Keys.fps) as? Int ?? 30
         quality = VideoQuality(rawValue: d.string(forKey: Keys.quality) ?? "") ?? .original
         codec = VideoCodec(rawValue: d.string(forKey: Keys.codec) ?? "") ?? .h264
@@ -118,6 +121,7 @@ final class AppModel: ObservableObject {
         $showKeystrokes.dropFirst().sink { [weak self] in self?.defaults.set($0, forKey: Keys.keystrokes) }.store(in: &cancellables)
         $showCameraPiP.dropFirst().sink { [weak self] in self?.defaults.set($0, forKey: Keys.camera) }.store(in: &cancellables)
         $countdownEnabled.dropFirst().sink { [weak self] in self?.defaults.set($0, forKey: Keys.countdown) }.store(in: &cancellables)
+        $backgroundMode.dropFirst().sink { [weak self] in self?.defaults.set($0, forKey: Keys.backgroundMode) }.store(in: &cancellables)
         $fps.dropFirst().sink { [weak self] in self?.defaults.set($0, forKey: Keys.fps) }.store(in: &cancellables)
         $quality.dropFirst().sink { [weak self] in self?.defaults.set($0.rawValue, forKey: Keys.quality) }.store(in: &cancellables)
         $codec.dropFirst().sink { [weak self] in self?.defaults.set($0.rawValue, forKey: Keys.codec) }.store(in: &cancellables)
