@@ -1,0 +1,13 @@
+# macOS / build artifacts
+.DS_Store
+macos/build/
+macos/dist/
+macos/.build-sdk/
+macos/Resources/AppIcon.icns.orig
+
+# Electron
+windows/node_modules/
+windows/dist/
+
+# misc
+*.log

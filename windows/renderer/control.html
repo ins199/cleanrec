@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>control</title>
+  <style>
+    html, body {
+      margin: 0; height: 100%; background: transparent; overflow: hidden;
+      font-family: system-ui, "Segoe UI", "Microsoft YaHei", sans-serif;
+      -webkit-user-select: none; user-select: none;
+    }
+    .bar {
+      height: 100%; box-sizing: border-box;
+      display: flex; align-items: center; gap: 12px;
+      padding: 0 14px 0 18px;
+      border-radius: 28px;
+      background: rgba(18, 18, 20, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #fff;
+      -webkit-app-region: drag;
+    }
+    .dot {
+      width: 11px; height: 11px; border-radius: 50%;
+      background: #ff3b30;
+      animation: pulse 1.2s ease-in-out infinite;
+      flex: none;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    .time {
+      font: 600 17px ui-monospace, Consolas, monospace;
+      letter-spacing: 0.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .spacer { flex: 1; }
+    button.stop {
+      -webkit-app-region: no-drag;
+      display: flex; align-items: center; gap: 6px;
+      border: none; border-radius: 999px;
+      background: rgba(255, 59, 48, 0.92);
+      color: #fff;
+      font: 600 13px system-ui, "Microsoft YaHei", sans-serif;
+      padding: 7px 14px;
+      cursor: pointer;
+    }
+    button.stop:hover { background: #ff3b30; }
+    button.stop:disabled { opacity: 0.55; cursor: default; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <div class="dot"></div>
+    <div class="time" id="time">00:00</div>
+    <div class="spacer"></div>
+    <button class="stop" id="stop">■ 停止</button>
+  </div>
+  <script>
+    const api = window.cleanrec;
+    const timeEl = document.getElementById('time');
+    const stopBtn = document.getElementById('stop');
+
+    function fmt(sec) {
+      const t = Math.max(0, Math.floor(sec || 0));
+      const h = Math.floor(t / 3600);
+      const m = Math.floor((t % 3600) / 60);
+      const s = t % 60;
+      const p = (n) => String(n).padStart(2, '0');
+      return h > 0 ? `${h}:${p(m)}:${p(s)}` : `${p(m)}:${p(s)}`;
+    }
+
+    api.controlOnState((st) => {
+      timeEl.textContent = fmt(st.elapsed);
+      stopBtn.disabled = !!st.stopping;
+      stopBtn.textContent = st.stopping ? '保存中…' : '■ 停止';
+    });
+
+    stopBtn.addEventListener('click', () => api.controlStop());
+  </script>
+</body>
+</html>

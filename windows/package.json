@@ -1,0 +1,48 @@
+{
+  "name": "cleanrec",
+  "productName": "CleanRec",
+  "version": "1.0.0",
+  "description": "无广告的跨平台录屏 / 截屏工具（Windows 端，基于 Electron + ScreenCaptureKit 同级系统能力）",
+  "main": "main.js",
+  "author": "ins199",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "selftest": "electron . --selftest",
+    "dist:win": "electron-builder --win --x64",
+    "dist:win:arm64": "electron-builder --win --arm64"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.ins199.cleanrec",
+    "productName": "CleanRec",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "CleanRec"
+    },
+    "portable": {
+      "artifactName": "CleanRec-${version}-portable.exe"
+    },
+    "artifactName": "CleanRec-${version}-${arch}.${ext}"
+  }
+}

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>recording frame</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+    .box {
+      position: absolute; inset: 0;
+      border: 3px solid rgba(255, 59, 48, 0.95);
+      border-radius: 2px;
+      pointer-events: none;
+    }
+    .corner { position: absolute; width: 12px; height: 12px; background: #ff3b30; }
+    .tl { left: -1px; top: -1px; }
+    .tr { right: -1px; top: -1px; }
+    .bl { left: -1px; bottom: -1px; }
+    .br { right: -1px; bottom: -1px; }
+  </style>
+</head>
+<body>
+  <div class="box"></div>
+  <div class="corner tl"></div>
+  <div class="corner tr"></div>
+  <div class="corner bl"></div>
+  <div class="corner br"></div>
+</body>
+</html>

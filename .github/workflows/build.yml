@@ -1,0 +1,43 @@
+name: build
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: windows/package-lock.json
+      - name: Install dependencies
+        working-directory: windows
+        run: npm ci
+      - name: Build Windows package (NSIS installer + portable exe)
+        working-directory: windows
+        run: npm run dist:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CleanRec-Windows
+          path: |
+            windows/dist/*.exe
+
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build MacRecorder.app
+        run: bash macos/scripts/build-app.sh
+      - name: Zip app
+        run: |
+          cd macos/dist
+          ditto -c -k --sequesterRsrc --keepParent MacRecorder.app CleanRec-macOS.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CleanRec-macOS
+          path: macos/dist/CleanRec-macOS.zip
