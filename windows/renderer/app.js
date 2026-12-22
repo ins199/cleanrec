@@ -944,12 +944,18 @@ async function runWindowScreenshot(sourceId) {
 }
 
 async function finalizeScreenshot(shot) {
+  const copy = shot.copyToClipboard !== false;
   const res = await api.savePng({
     dataUrl: shot.dataUrl,
     name: `截屏_${stamp()}`,
-    copyToClipboard: true
+    copyToClipboard: copy
   });
-  showBanner('success', '截屏完成，已复制到剪贴板', `${res.name} · ${fmtSize(res.size)}`, res.path);
+  showBanner(
+    'success',
+    copy ? '截屏完成，已复制到剪贴板' : '截屏已保存',
+    `${res.name} · ${fmtSize(res.size)}`,
+    res.path
+  );
   await refreshRecent();
 }
 

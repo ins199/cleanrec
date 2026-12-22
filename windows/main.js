@@ -108,7 +108,7 @@ async function getScreenSource(display, thumbSize) {
   return src;
 }
 
-function selectAreaOverlay(dataUrl, display) {
+function selectAreaOverlay(dataUrl, display, mode = 'select') {
   return new Promise((resolve) => {
     const win = new BrowserWindow({
       x: display.bounds.x,
@@ -155,7 +155,8 @@ function selectAreaOverlay(dataUrl, display) {
         dataUrl,
         width: display.bounds.width,
         height: display.bounds.height,
-        scaleFactor: display.scaleFactor
+        scaleFactor: display.scaleFactor,
+        mode
       });
       win.show();
       win.focus();
@@ -191,21 +192,15 @@ async function captureScreenshot(opts) {
   if (kind === 'area') {
     const src = await getScreenSource(display, px);
     const fullDataUrl = src.thumbnail.toDataURL();
-    const rect = await selectAreaOverlay(fullDataUrl, display);
-    if (!rect) return null;
-    const fullImage = nativeImage.createFromDataURL(fullDataUrl);
-    const fullSize = fullImage.getSize();
-    const sx = fullSize.width / display.bounds.width;
-    const sy = fullSize.height / display.bounds.height;
-    const cropRect = {
-      x: Math.max(0, Math.round(rect.x * sx)),
-      y: Math.max(0, Math.round(rect.y * sy)),
-      width: Math.max(1, Math.round(rect.width * sx)),
-      height: Math.max(1, Math.round(rect.height * sy))
+    // screenshot 模式：overlay 内自行裁剪 + 标注 + 导出 PNG
+    const result = await selectAreaOverlay(fullDataUrl, display, 'screenshot');
+    if (!result) return null;
+    return {
+      dataUrl: result.dataUrl,
+      width: result.width,
+      height: result.height,
+      copyToClipboard: result.copyToClipboard !== false
     };
-    const cropped = fullImage.crop(cropRect);
-    const size = cropped.getSize();
-    return { dataUrl: cropped.toDataURL(), width: size.width, height: size.height };
   }
 
   throw new Error('unknown screenshot kind: ' + kind);

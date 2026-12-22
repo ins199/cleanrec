@@ -47,6 +47,7 @@ final class AppModel: ObservableObject {
     @Published var windowPickerIntent: WindowPickerIntent = .record
     @Published var lastScreenshot: RecordedFile?
     @Published var showScreenshotBanner = false
+    @Published var screenshotBannerCopied = true
 
     let overlays = OverlayManager()
     private let recorder = RecorderController()
@@ -55,6 +56,7 @@ final class AppModel: ObservableObject {
     private var elapsedTimer: Timer?
     private var recordingStart: Date?
     private var isStarting = false
+    private var isScreenshotEditorRunning = false
 
     private enum Keys {
         static let mode = "mode"
@@ -202,7 +204,7 @@ final class AppModel: ObservableObject {
     }
 
     func startRecording() {
-        guard state == .idle, !isStarting else { return }
+        guard state == .idle, !isStarting, !isScreenshotEditorRunning else { return }
         errorMessage = nil
         showResultBanner = false
         refreshPermissions()
@@ -533,7 +535,7 @@ final class AppModel: ObservableObject {
     // MARK: - 截屏
 
     func takeScreenshot(_ kind: ScreenshotKind) {
-        guard state == .idle else { return }
+        guard state == .idle, !isScreenshotEditorRunning else { return }
         errorMessage = nil
         refreshPermissions()
         guard screenPermitted else {
@@ -553,33 +555,64 @@ final class AppModel: ObservableObject {
     }
 
     private func captureScreenshot(kind: ScreenshotKind, area: AreaSelection?) async {
-        var areaSelection = area
         if kind == .area {
-            guard let selection = await overlays.selectArea() else { return }
-            areaSelection = selection
+            await runScreenshotEditor()
+            return
         }
         do {
             let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
-            let (filter, config) = try buildScreenshotPlan(kind: kind, area: areaSelection, content: content)
+            let (filter, config) = try buildScreenshotPlan(kind: kind, area: area, content: content)
             let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
-            try FileManager.default.createDirectory(at: saveDirectory, withIntermediateDirectories: true)
-            let url = makeScreenshotURL()
-            guard let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else {
-                errorMessage = "截屏失败：PNG 编码错误"
-                return
-            }
-            try png.write(to: url)
-
-            let nsImage = NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.writeObjects([nsImage])
-
-            lastScreenshot = RecordedFile(from: url)
-            showScreenshotBanner = true
-            refreshRecent()
+            try finishScreenshot(image: image, copyToClipboard: true)
         } catch {
             errorMessage = "截屏失败：\(error.localizedDescription)"
         }
+    }
+
+    /// 微信截图式流程：框选 → 冻结 + 标注 → ✓/Enter 进剪贴板（保存 PNG）
+    private func runScreenshotEditor() async {
+        guard !isScreenshotEditorRunning else { return }
+        isScreenshotEditorRunning = true
+        defer { isScreenshotEditorRunning = false }
+
+        let outcome = await overlays.screenshotEditor.run { [weak self] selection in
+            guard let self else { return nil }
+            do {
+                let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+                let (filter, config) = try self.buildScreenshotPlan(kind: .area, area: selection, content: content)
+                return try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+            } catch {
+                return nil
+            }
+        }
+        guard let outcome else { return }
+        do {
+            try finishScreenshot(image: outcome.image, copyToClipboard: outcome.copyToClipboard)
+        } catch {
+            errorMessage = "截屏失败：\(error.localizedDescription)"
+        }
+    }
+
+    private func finishScreenshot(image: CGImage, copyToClipboard: Bool) throws {
+        try FileManager.default.createDirectory(at: saveDirectory, withIntermediateDirectories: true)
+        let url = makeScreenshotURL()
+        guard let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else {
+            errorMessage = "截屏失败：PNG 编码错误"
+            return
+        }
+        try png.write(to: url)
+
+        if copyToClipboard {
+            let nsImage = NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.writeObjects([nsImage])
+        }
+
+        screenshotBannerCopied = copyToClipboard
+        lastScreenshot = RecordedFile(from: url)
+        showScreenshotBanner = true
+        refreshRecent()
+        errorMessage = nil
     }
 
     private func buildScreenshotPlan(

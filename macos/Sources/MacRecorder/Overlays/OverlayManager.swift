@@ -4,6 +4,7 @@ import AppKit
 final class OverlayManager {
     let countdown = CountdownController()
     let areaSelection = AreaSelectionController()
+    let screenshotEditor = ScreenshotEditorController()
     let recordingBar = RecordingBarController()
     let recordingFrame = RecordingFrameController()
     let cameraPiP = CameraPiP()

@@ -139,7 +139,7 @@ struct MainView: View {
                 .font(.system(size: 18))
                 .foregroundStyle(.blue)
             VStack(alignment: .leading, spacing: 1) {
-                Text("截屏完成，已复制到剪贴板").font(.system(size: 13, weight: .semibold))
+                Text(model.screenshotBannerCopied ? "截屏完成，已复制到剪贴板" : "截屏已保存").font(.system(size: 13, weight: .semibold))
                 Text("\(file.name) · \(file.sizeText)")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
