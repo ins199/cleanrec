@@ -490,7 +490,17 @@ function renderRecent(files) {
     reveal.textContent = '文件夹';
     reveal.addEventListener('click', () => api.reveal(f.path));
 
-    row.append(icon, nameWrap, play, reveal);
+    const del = document.createElement('button');
+    del.className = 'btn ghost sm';
+    del.textContent = '删除';
+    del.title = '移到回收站';
+    del.addEventListener('click', async () => {
+      const res = await api.deleteFile(f.path);
+      if (res && res.ok) await refreshRecent();
+      else showBanner('error', '删除失败', (res && res.error) || '');
+    });
+
+    row.append(icon, nameWrap, play, reveal, del);
     list.append(row);
   }
 }

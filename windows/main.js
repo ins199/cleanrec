@@ -414,6 +414,14 @@ ipcMain.handle('dir:choose', async () => {
 ipcMain.handle('files:recent', () => listRecent());
 ipcMain.handle('file:reveal', (_e, p) => shell.showItemInFolder(p));
 ipcMain.handle('file:open', (_e, p) => shell.openPath(p));
+ipcMain.handle('file:delete', async (_e, p) => {
+  try {
+    await shell.trashItem(p);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: String(e.message || e) };
+  }
+});
 
 ipcMain.handle('sources:list', async (_e, opts) => {
   const { types = ['screen', 'window'], thumbWidth = 320, thumbHeight = 180 } = opts || {};

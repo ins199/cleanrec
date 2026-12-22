@@ -468,6 +468,23 @@ final class AppModel: ObservableObject {
         recentFiles = Array(files.prefix(6))
     }
 
+    func deleteFile(_ file: RecordedFile) {
+        do {
+            try FileManager.default.trashItem(at: file.url, resultingItemURL: nil)
+            if lastRecording?.id == file.id {
+                lastRecording = nil
+                showResultBanner = false
+            }
+            if lastScreenshot?.id == file.id {
+                lastScreenshot = nil
+                showScreenshotBanner = false
+            }
+            refreshRecent()
+        } catch {
+            errorMessage = "移入废纸篓失败：\(error.localizedDescription)"
+        }
+    }
+
     func chooseSaveDirectory() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true

@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('cleanrec', {
   recentFiles: () => ipcRenderer.invoke('files:recent'),
   reveal: (p) => ipcRenderer.invoke('file:reveal', p),
   openFile: (p) => ipcRenderer.invoke('file:open', p),
+  deleteFile: (p) => ipcRenderer.invoke('file:delete', p),
   listSources: (opts) => ipcRenderer.invoke('sources:list', opts),
   captureScreenshot: (opts) => ipcRenderer.invoke('screenshot:capture', opts),
   selectArea: (displayId) => ipcRenderer.invoke('overlay:select-area', { displayId }),

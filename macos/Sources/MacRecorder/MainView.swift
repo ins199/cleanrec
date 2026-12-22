@@ -554,7 +554,7 @@ struct MainView: View {
             }
             VStack(spacing: 6) {
                 ForEach(model.recentFiles) { file in
-                    RecentRow(file: file)
+                    RecentRow(file: file, onDelete: { model.deleteFile(file) })
                 }
             }
         }
@@ -601,6 +601,7 @@ struct ModeCard: View {
 
 struct RecentRow: View {
     let file: RecordedFile
+    var onDelete: (() -> Void)? = nil
 
     var body: some View {
         HStack(spacing: 10) {
@@ -630,6 +631,13 @@ struct RecentRow: View {
                 Image(systemName: "folder")
             }
             .controlSize(.small)
+            Button {
+                onDelete?()
+            } label: {
+                Image(systemName: "trash")
+            }
+            .controlSize(.small)
+            .help("移到废纸篓")
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
