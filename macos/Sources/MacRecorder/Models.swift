@@ -18,6 +18,14 @@ struct HotKeyCombo: Codable, Equatable {
         control: false
     )
 
+    static let defaultScreenshot = HotKeyCombo(
+        keyCode: UInt32(kVK_ANSI_S),
+        command: true,
+        shift: true,
+        option: false,
+        control: false
+    )
+
     var carbonModifiers: UInt32 {
         var m: UInt32 = 0
         if command { m |= UInt32(cmdKey) }
@@ -109,6 +117,11 @@ enum ScreenshotKind {
     case fullScreen
     case area
     case window
+}
+
+enum HotKeyKind {
+    case record
+    case screenshot
 }
 
 enum WindowPickerIntent {

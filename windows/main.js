@@ -360,17 +360,29 @@ function sendCommand(cmd) {
 }
 
 const DEFAULT_SHORTCUT = 'CommandOrControl+Shift+R';
+const DEFAULT_SCREENSHOT_SHORTCUT = 'CommandOrControl+Shift+S';
 
-function applyShortcut(accelerator) {
-  globalShortcut.unregisterAll();
+function tryRegister(accelerator, handler) {
   if (!accelerator) return { ok: true };
   try {
-    const ok = globalShortcut.register(accelerator, () => sendCommand('toggle'));
+    const ok = globalShortcut.register(accelerator, handler);
     if (!ok) return { ok: false, error: '快捷键已被系统或其他应用占用' };
     return { ok: true };
   } catch (e) {
     return { ok: false, error: String(e.message || e) };
   }
+}
+
+function applySavedShortcuts() {
+  const s = loadSettings();
+  globalShortcut.unregisterAll();
+  const record = s.shortcut || DEFAULT_SHORTCUT;
+  const shot = s.screenshotShortcut || DEFAULT_SCREENSHOT_SHORTCUT;
+  const r1 = tryRegister(record, () => sendCommand('toggle'));
+  if (!r1.ok) return r1;
+  const r2 = tryRegister(shot, () => sendCommand('screenshot-area'));
+  if (!r2.ok) return r2;
+  return { ok: true };
 }
 
 // ---------- IPC ----------
@@ -489,16 +501,33 @@ ipcMain.handle('countdown:run', async (_e, seconds) => {
   return true;
 });
 
-ipcMain.handle('shortcut:set', (_e, accelerator) => {
-  // null / 空字符串 = 临时注销（快捷键捕获期间用），不写入设置
-  if (!accelerator) {
+ipcMain.handle('shortcut:set', (_e, payload) => {
+  // payload 为空 = 临时注销（快捷键捕获期间用），不写入设置
+  if (!payload) {
     globalShortcut.unregisterAll();
     return { ok: true };
   }
-  const res = applyShortcut(accelerator);
-  if (res.ok) saveSettings({ shortcut: accelerator });
-  return res;
+  const { kind = 'record', accelerator } = payload;
+  const s = loadSettings();
+  const recordAccel = kind === 'record' ? accelerator : (s.shortcut || DEFAULT_SHORTCUT);
+  const shotAccel = kind === 'screenshot' ? accelerator : (s.screenshotShortcut || DEFAULT_SCREENSHOT_SHORTCUT);
+  globalShortcut.unregisterAll();
+  const r1 = tryRegister(recordAccel, () => sendCommand('toggle'));
+  if (!r1.ok) {
+    applySavedShortcuts();
+    return r1;
+  }
+  const r2 = tryRegister(shotAccel, () => sendCommand('screenshot-area'));
+  if (!r2.ok) {
+    applySavedShortcuts();
+    return r2;
+  }
+  if (kind === 'record') saveSettings({ shortcut: accelerator });
+  else saveSettings({ screenshotShortcut: accelerator });
+  return { ok: true };
 });
+
+ipcMain.handle('shortcut:reapply', () => applySavedShortcuts());
 
 ipcMain.on('overlay:done', (_e, rect) => {
   const r = overlayResolve;
@@ -569,9 +598,11 @@ if (!app.requestSingleInstanceLock()) {
 
     createMainWindow();
 
-    const savedShortcut = loadSettings().shortcut || DEFAULT_SHORTCUT;
-    const scRes = applyShortcut(savedShortcut);
-    if (!scRes.ok) applyShortcut(DEFAULT_SHORTCUT);
+    if (!applySavedShortcuts().ok) {
+      // 已保存的快捷键不可用（被占用等），回退默认
+      saveSettings({ shortcut: DEFAULT_SHORTCUT, screenshotShortcut: DEFAULT_SCREENSHOT_SHORTCUT });
+      applySavedShortcuts();
+    }
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createMainWindow();

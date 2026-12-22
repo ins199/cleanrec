@@ -8,11 +8,13 @@ const DEFAULTS = {
   fps: 30,
   countdown: true,
   saveDir: '',
-  shortcut: 'CommandOrControl+Shift+R'
+  shortcut: 'CommandOrControl+Shift+R',
+  screenshotShortcut: 'CommandOrControl+Shift+S'
 };
 
 const DEFAULT_SHORTCUT = 'CommandOrControl+Shift+R';
-let shortcutCaptureActive = false;
+const DEFAULT_SCREENSHOT_SHORTCUT = 'CommandOrControl+Shift+S';
+let shortcutCapture = null; // { kind: 'record' | 'screenshot' } | null
 
 const state = {
   info: null,
@@ -131,13 +133,15 @@ function applySettings() {
     el.classList.toggle('active', Number(el.dataset.v) === Number(s.fps));
   });
   $('#save-dir').textContent = state.info ? state.info.saveDir : s.saveDir;
-  if (!shortcutCaptureActive) {
-    const pretty = prettyAccel(s.shortcut);
-    $('#btn-shortcut').textContent = pretty;
-    $('#kbd-shortcut').textContent = pretty;
-    $('#sub-shortcut').textContent = pretty;
+  if (!shortcutCapture) {
+    const recordPretty = prettyAccel(s.shortcut);
+    $('#btn-shortcut').textContent = recordPretty;
+    $('#kbd-shortcut').textContent = recordPretty;
+    $('#sub-shortcut').textContent = recordPretty;
+    $('#btn-shortcut-shot').textContent = prettyAccel(s.screenshotShortcut);
   }
   $('#btn-shortcut-reset').classList.toggle('hidden', s.shortcut === DEFAULT_SHORTCUT);
+  $('#btn-shot-shortcut-reset').classList.toggle('hidden', s.screenshotShortcut === DEFAULT_SCREENSHOT_SHORTCUT);
   $('#window-row').classList.toggle('hidden', s.mode !== 'window');
   renderWindowRow();
   renderPhase();
@@ -183,10 +187,15 @@ function bindEvents() {
 
   $('#btn-pick-window').addEventListener('click', () => openPicker('record'));
   $('#btn-open-dir').addEventListener('click', () => api.openFile(state.info.saveDir));
-  $('#btn-shortcut').addEventListener('click', () => beginShortcutCapture());
+  $('#btn-shortcut').addEventListener('click', () => beginShortcutCapture('record'));
   $('#btn-shortcut-reset').addEventListener('click', () => {
-    if (shortcutCaptureActive) return;
-    changeShortcut(DEFAULT_SHORTCUT);
+    if (shortcutCapture) return;
+    changeShortcut('record', DEFAULT_SHORTCUT);
+  });
+  $('#btn-shortcut-shot').addEventListener('click', () => beginShortcutCapture('screenshot'));
+  $('#btn-shot-shortcut-reset').addEventListener('click', () => {
+    if (shortcutCapture) return;
+    changeShortcut('screenshot', DEFAULT_SCREENSHOT_SHORTCUT);
   });
 
   $('#picker-cancel').addEventListener('click', closePicker);
@@ -194,7 +203,7 @@ function bindEvents() {
   $('#picker-confirm').addEventListener('click', confirmPicker);
 
   document.addEventListener('keydown', (e) => {
-    if (shortcutCaptureActive) {
+    if (shortcutCapture) {
       e.preventDefault();
       e.stopPropagation();
       if (e.key === 'Escape') {
@@ -204,7 +213,7 @@ function bindEvents() {
       if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return;
       const accel = accelFromEvent(e);
       if (!accel) {
-        $('#btn-shortcut').textContent = '需包含 Ctrl / Alt / Shift …';
+        shortcutButton(shortcutCapture.kind).textContent = '需包含 Ctrl / Alt / Shift …';
         return;
       }
       endShortcutCapture(accel);
@@ -216,34 +225,40 @@ function bindEvents() {
 
 // ---------- 快捷键设置 ----------
 
-async function beginShortcutCapture() {
-  if (shortcutCaptureActive) return;
-  shortcutCaptureActive = true;
-  $('#btn-shortcut').textContent = '请按下新快捷键…（Esc 取消）';
-  $('#btn-shortcut').classList.add('capturing');
-  // 先临时注销全局快捷键，避免按到旧组合时误触发录制
+function shortcutButton(kind) {
+  return kind === 'record' ? $('#btn-shortcut') : $('#btn-shortcut-shot');
+}
+
+async function beginShortcutCapture(kind) {
+  if (shortcutCapture) return;
+  shortcutCapture = { kind };
+  const btn = shortcutButton(kind);
+  btn.textContent = '请按下新快捷键…（Esc 取消）';
+  btn.classList.add('capturing');
+  // 先临时注销全局快捷键，避免按到旧组合时误触发
   await api.setShortcut(null);
 }
 
 async function endShortcutCapture(accel) {
-  shortcutCaptureActive = false;
-  $('#btn-shortcut').classList.remove('capturing');
+  const kind = shortcutCapture ? shortcutCapture.kind : 'record';
+  shortcutButton(kind).classList.remove('capturing');
+  shortcutCapture = null;
   if (accel) {
-    await changeShortcut(accel);
+    await changeShortcut(kind, accel);
   } else {
-    await api.setShortcut(state.settings.shortcut || DEFAULT_SHORTCUT);
+    await api.reapplyShortcuts();
     applySettings();
   }
 }
 
-async function changeShortcut(accel) {
-  const res = await api.setShortcut(accel);
+async function changeShortcut(kind, accel) {
+  const res = await api.setShortcut({ kind, accelerator: accel });
   if (res && res.ok) {
-    persist({ shortcut: accel });
+    persist(kind === 'record' ? { shortcut: accel } : { screenshotShortcut: accel });
     showBanner('success', '快捷键已更新', prettyAccel(accel));
   } else {
     showBanner('error', '快捷键不可用', (res && res.error) || '注册失败');
-    await api.setShortcut(state.settings.shortcut || DEFAULT_SHORTCUT);
+    await api.reapplyShortcuts();
   }
   applySettings();
 }
@@ -488,6 +503,8 @@ function handleCommand(cmd) {
     else if (state.phase === 'recording') stopRecording();
   } else if (cmd === 'stop') {
     stopRecording();
+  } else if (cmd === 'screenshot-area') {
+    if (state.phase === 'idle') takeScreenshot('area');
   }
 }
 

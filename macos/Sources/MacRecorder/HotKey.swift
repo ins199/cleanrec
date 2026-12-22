@@ -1,19 +1,46 @@
 import AppKit
 import Carbon
 
-/// 全局快捷键（Carbon RegisterEventHotKey），默认 ⌘⇧R
+/// 全局快捷键（Carbon RegisterEventHotKey），支持注册多个：
+/// id 1 = 开始/停止录制，id 2 = 选区截屏
 final class GlobalHotKey {
     static let shared = GlobalHotKey()
 
-    private var hotKeyRef: EventHotKeyRef?
+    static let recordID: UInt32 = 1
+    static let screenshotID: UInt32 = 2
+
+    private var hotKeyRefs: [UInt32: EventHotKeyRef] = [:]
     private var handlerRef: EventHandlerRef?
     private let signature: OSType = 0x4D525243 // 'MRRC'
-    private let hotKeyID: UInt32 = 1
 
     var onPressed: (() -> Void)?
+    var onScreenshotPressed: (() -> Void)?
 
-    func register(keyCode: UInt32 = UInt32(kVK_ANSI_R), modifiers: UInt32 = UInt32(cmdKey | shiftKey)) {
-        if hotKeyRef != nil { unregister() }
+    func register(id: UInt32, keyCode: UInt32, modifiers: UInt32) {
+        unregister(id: id)
+        installHandlerIfNeeded()
+
+        var ref: EventHotKeyRef?
+        let hotKeyID = EventHotKeyID(signature: signature, id: id)
+        RegisterEventHotKey(keyCode, modifiers, hotKeyID, GetApplicationEventTarget(), 0, &ref)
+        if let ref { hotKeyRefs[id] = ref }
+    }
+
+    func unregister(id: UInt32) {
+        if let ref = hotKeyRefs.removeValue(forKey: id) {
+            UnregisterEventHotKey(ref)
+        }
+    }
+
+    func unregisterAll() {
+        for (_, ref) in hotKeyRefs {
+            UnregisterEventHotKey(ref)
+        }
+        hotKeyRefs.removeAll()
+    }
+
+    private func installHandlerIfNeeded() {
+        guard handlerRef == nil else { return }
 
         var eventType = EventTypeSpec(
             eventClass: OSType(kEventClassKeyboard),
@@ -34,26 +61,14 @@ final class GlobalHotKey {
                 nil,
                 &hkID
             )
-            guard status == noErr, hkID.id == 1 else { return noErr }
+            guard status == noErr else { return noErr }
             let hotKey = Unmanaged<GlobalHotKey>.fromOpaque(userData).takeUnretainedValue()
-            hotKey.onPressed?()
+            if hkID.id == GlobalHotKey.recordID {
+                hotKey.onPressed?()
+            } else if hkID.id == GlobalHotKey.screenshotID {
+                hotKey.onScreenshotPressed?()
+            }
             return noErr
         }, 1, &eventType, userData, &handlerRef)
-
-        var ref: EventHotKeyRef?
-        var hotKeyIDStruct = EventHotKeyID(signature: signature, id: hotKeyID)
-        RegisterEventHotKey(keyCode, modifiers, hotKeyIDStruct, GetApplicationEventTarget(), 0, &ref)
-        hotKeyRef = ref
-    }
-
-    func unregister() {
-        if let hotKeyRef {
-            UnregisterEventHotKey(hotKeyRef)
-        }
-        hotKeyRef = nil
-        if let handlerRef {
-            RemoveEventHandler(handlerRef)
-        }
-        handlerRef = nil
     }
 }

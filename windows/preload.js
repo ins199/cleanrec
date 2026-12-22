@@ -15,7 +15,8 @@ contextBridge.exposeInMainWorld('cleanrec', {
   savePng: (opts) => ipcRenderer.invoke('save:png', opts),
   saveBlob: (arrayBuffer, name, dir) => ipcRenderer.invoke('save:blob', arrayBuffer, name, dir),
   runCountdown: (seconds) => ipcRenderer.invoke('countdown:run', seconds),
-  setShortcut: (accelerator) => ipcRenderer.invoke('shortcut:set', accelerator),
+  setShortcut: (payload) => ipcRenderer.invoke('shortcut:set', payload),
+  reapplyShortcuts: () => ipcRenderer.invoke('shortcut:reapply'),
 
   showControl: () => ipcRenderer.send('control:show'),
   hideControl: () => ipcRenderer.send('control:hide'),

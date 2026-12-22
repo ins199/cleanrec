@@ -26,7 +26,7 @@
 | 键盘按键显示 | ✅ | — |
 | 摄像头画中画 | ✅ | — |
 | 帧率 30 / 60 fps | ✅ | ✅ |
-| 全局快捷键（可自定义） | ⌘⇧R | Ctrl+Shift+R |
+| 全局快捷键（可自定义） | ⌘⇧R 录制 / ⌘⇧S 选区截屏 | Ctrl+Shift+R 录制 / Ctrl+Shift+S 选区截屏 |
 
 ## 下载
 
@@ -49,6 +49,8 @@ open dist/MacRecorder.app
 首次使用需授权：
 
 1. **屏幕录制**：系统设置 → 隐私与安全性 → 屏幕录制 → 勾选「录屏」，**授权后需重新打开应用**
+   - 如果开关已打开但应用仍显示未授权：说明授权记录对应的是旧版二进制。把开关关掉再打开一次（或终端执行 `tccutil reset ScreenCapture com.imsprojo2fan.macrecorder` 后重新授权），再重新打开应用
+   - 构建脚本的 `codesign` 使用稳定的 designated requirement（只绑定 bundle id、不绑定 cdhash），重新编译后不需要重新授权
 2. **麦克风 / 摄像头**：按提示允许即可
 3. **键盘按键显示**（可选）：需要「辅助功能」权限
 
@@ -67,7 +69,7 @@ npm run dist:win       # 打包 NSIS 安装包 + 便携版 exe → windows/dist
 
 - 默认保存位置：macOS `~/Movies/MacRecorder`，Windows `视频\CleanRec`（界面里可改）
 - 文件名：`录屏_20261222_133000.mp4` / `截屏_20261222_133000.png`
-- 快捷键：默认 `⌘⇧R`（macOS）/ `Ctrl+Shift+R`（Windows）开始 / 停止录制；在「输出」区点击快捷键按钮可自定义（按下新的组合键即可，需带修饰键）
+- 快捷键：默认 `⌘⇧R`（macOS）/ `Ctrl+Shift+R`（Windows）开始 / 停止录制，`⌘⇧S` / `Ctrl+Shift+S` 选区截屏；在「输出」区点击快捷键按钮可分别自定义（按下新的组合键即可，需带修饰键）
 - 录制开始时主窗口自动隐藏，停止后自动弹出结果
 
 ## 项目结构

@@ -175,33 +175,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         GlobalHotKey.shared.onPressed = { [weak self] in
             Task { @MainActor in self?.model.toggleRecording() }
         }
-        applyHotKey(model.recordHotKey)
+        GlobalHotKey.shared.onScreenshotPressed = { [weak self] in
+            Task { @MainActor in self?.model.handleScreenshotHotKey() }
+        }
+        applyHotKeys()
 
         model.$recordHotKey
             .dropFirst()
-            .sink { [weak self] combo in
-                Task { @MainActor in self?.applyHotKey(combo) }
+            .sink { [weak self] _ in
+                Task { @MainActor in self?.applyHotKeys() }
             }
             .store(in: &cancellables)
 
-        // 捕获新快捷键时临时注销全局热键，避免按到旧组合时误触发录制
-        model.$isCapturingHotKey
+        model.$screenshotHotKey
             .dropFirst()
-            .sink { [weak self] capturing in
+            .sink { [weak self] _ in
+                Task { @MainActor in self?.applyHotKeys() }
+            }
+            .store(in: &cancellables)
+
+        // 捕获新快捷键时临时注销全局热键，避免按到旧组合时误触发
+        model.$capturingHotKeyKind
+            .dropFirst()
+            .sink { [weak self] kind in
                 Task { @MainActor in
                     guard let self else { return }
-                    if capturing {
-                        GlobalHotKey.shared.unregister()
+                    if kind != nil {
+                        GlobalHotKey.shared.unregisterAll()
                     } else {
-                        self.applyHotKey(self.model.recordHotKey)
+                        self.applyHotKeys()
                     }
                 }
             }
             .store(in: &cancellables)
     }
 
-    private func applyHotKey(_ combo: HotKeyCombo) {
-        GlobalHotKey.shared.register(keyCode: combo.keyCode, modifiers: combo.carbonModifiers)
+    private func applyHotKeys() {
+        GlobalHotKey.shared.register(
+            id: GlobalHotKey.recordID,
+            keyCode: model.recordHotKey.keyCode,
+            modifiers: model.recordHotKey.carbonModifiers
+        )
+        GlobalHotKey.shared.register(
+            id: GlobalHotKey.screenshotID,
+            keyCode: model.screenshotHotKey.keyCode,
+            modifiers: model.screenshotHotKey.carbonModifiers
+        )
     }
 
     // MARK: - Observers

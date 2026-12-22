@@ -27,7 +27,8 @@ final class AppModel: ObservableObject {
     @Published var quality: VideoQuality = .original
     @Published var codec: VideoCodec = .h264
     @Published var recordHotKey: HotKeyCombo = .defaultRecord
-    @Published var isCapturingHotKey = false
+    @Published var screenshotHotKey: HotKeyCombo = .defaultScreenshot
+    @Published var capturingHotKeyKind: HotKeyKind?
     @Published private(set) var saveDirectory: URL
 
     // MARK: - 运行状态
@@ -68,6 +69,7 @@ final class AppModel: ObservableObject {
         static let codec = "codec"
         static let saveDirectory = "saveDirectory"
         static let recordHotKey = "recordHotKey"
+        static let screenshotHotKey = "screenshotHotKey"
     }
 
     private init() {
@@ -85,6 +87,10 @@ final class AppModel: ObservableObject {
         if let data = d.data(forKey: Keys.recordHotKey),
            let combo = try? JSONDecoder().decode(HotKeyCombo.self, from: data) {
             recordHotKey = combo
+        }
+        if let data = d.data(forKey: Keys.screenshotHotKey),
+           let combo = try? JSONDecoder().decode(HotKeyCombo.self, from: data) {
+            screenshotHotKey = combo
         }
 
         let defaultDir = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask).first?
@@ -116,6 +122,11 @@ final class AppModel: ObservableObject {
         $recordHotKey.dropFirst().sink { [weak self] combo in
             if let data = try? JSONEncoder().encode(combo) {
                 self?.defaults.set(data, forKey: Keys.recordHotKey)
+            }
+        }.store(in: &cancellables)
+        $screenshotHotKey.dropFirst().sink { [weak self] combo in
+            if let data = try? JSONEncoder().encode(combo) {
+                self?.defaults.set(data, forKey: Keys.screenshotHotKey)
             }
         }.store(in: &cancellables)
         $showCameraPiP.dropFirst().removeDuplicates().sink { [weak self] on in
@@ -705,19 +716,31 @@ final class AppModel: ObservableObject {
 
     private var hotKeyMonitor: Any?
 
-    func beginHotKeyCapture() {
+    func setHotKey(kind: HotKeyKind, combo: HotKeyCombo) {
+        switch kind {
+        case .record: recordHotKey = combo
+        case .screenshot: screenshotHotKey = combo
+        }
+    }
+
+    func handleScreenshotHotKey() {
         guard state == .idle else { return }
-        isCapturingHotKey = true
+        takeScreenshot(.area)
+    }
+
+    func beginHotKeyCapture(kind: HotKeyKind) {
+        guard state == .idle else { return }
+        capturingHotKeyKind = kind
         stopHotKeyCaptureMonitor()
         hotKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self, self.isCapturingHotKey else { return event }
+            guard let self, self.capturingHotKeyKind != nil else { return event }
             if event.keyCode == 53 {
                 self.cancelHotKeyCapture()
                 return nil
             }
             if let combo = HotKeyCombo.from(event: event) {
-                self.recordHotKey = combo
-                self.isCapturingHotKey = false
+                self.setHotKey(kind: kind, combo: combo)
+                self.capturingHotKeyKind = nil
                 self.stopHotKeyCaptureMonitor()
                 return nil
             }
@@ -727,7 +750,7 @@ final class AppModel: ObservableObject {
     }
 
     func cancelHotKeyCapture() {
-        isCapturingHotKey = false
+        capturingHotKeyKind = nil
         stopHotKeyCaptureMonitor()
     }
 

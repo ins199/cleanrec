@@ -351,42 +351,22 @@ struct MainView: View {
                         .controlSize(.small)
                 }
 
-                HStack(spacing: 8) {
-                    Image(systemName: "keyboard").foregroundStyle(.secondary)
-                    Text("录制快捷键")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                    Button {
-                        if model.isCapturingHotKey {
-                            model.cancelHotKeyCapture()
-                        } else {
-                            model.beginHotKeyCapture()
-                        }
-                    } label: {
-                        Text(model.isCapturingHotKey ? "请按下新快捷键…（Esc 取消）" : model.recordHotKey.display)
-                            .font(.system(size: 12, weight: .medium, design: .monospaced))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .background(
-                                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .fill(model.isCapturingHotKey ? Color.accentColor.opacity(0.18) : Color.primary.opacity(0.07))
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .stroke(model.isCapturingHotKey ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: 1)
-                            )
-                    }
-                    .buttonStyle(.plain)
-                    if model.recordHotKey != .defaultRecord {
-                        Button("恢复默认") { model.recordHotKey = .defaultRecord }
-                            .buttonStyle(.link)
-                            .font(.system(size: 11.5))
-                    }
-                    Spacer()
-                    Text("需含 ⌘/⇧/⌥/⌃")
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(.tertiary)
-                }
+                hotKeyRow(
+                    symbol: "keyboard",
+                    title: "录制快捷键",
+                    kind: .record,
+                    combo: model.recordHotKey,
+                    defaultCombo: .defaultRecord
+                )
+
+                hotKeyRow(
+                    symbol: "camera.viewfinder",
+                    title: "截屏快捷键",
+                    kind: .screenshot,
+                    combo: model.screenshotHotKey,
+                    defaultCombo: .defaultScreenshot,
+                    hint: "选区截屏"
+                )
             }
             .padding(12)
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.045)))
@@ -397,6 +377,53 @@ struct MainView: View {
         Text(text)
             .font(.system(size: 12))
             .foregroundStyle(.secondary)
+    }
+
+    private func hotKeyRow(
+        symbol: String,
+        title: String,
+        kind: HotKeyKind,
+        combo: HotKeyCombo,
+        defaultCombo: HotKeyCombo,
+        hint: String? = nil
+    ) -> some View {
+        let capturing = model.capturingHotKeyKind == kind
+        return HStack(spacing: 8) {
+            Image(systemName: symbol).foregroundStyle(.secondary)
+            Text(title)
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+            Button {
+                if capturing {
+                    model.cancelHotKeyCapture()
+                } else {
+                    model.beginHotKeyCapture(kind: kind)
+                }
+            } label: {
+                Text(capturing ? "请按下新快捷键…（Esc 取消）" : combo.display)
+                    .font(.system(size: 12, weight: .medium, design: .monospaced))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(capturing ? Color.accentColor.opacity(0.18) : Color.primary.opacity(0.07))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .stroke(capturing ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: 1)
+                    )
+            }
+            .buttonStyle(.plain)
+            if combo != defaultCombo {
+                Button("恢复默认") { model.setHotKey(kind: kind, combo: defaultCombo) }
+                    .buttonStyle(.link)
+                    .font(.system(size: 11.5))
+            }
+            Spacer()
+            Text(hint ?? "需含 ⌘/⇧/⌥/⌃")
+                .font(.system(size: 10.5))
+                .foregroundStyle(.tertiary)
+        }
     }
 
     // MARK: - 开始按钮
@@ -449,7 +476,7 @@ struct MainView: View {
             screenshotButton(title: "选区截屏", symbol: "crop") { model.takeScreenshot(.area) }
             screenshotButton(title: "窗口截屏", symbol: "macwindow") { model.takeScreenshot(.window) }
             Spacer()
-            Text("PNG · 自动复制到剪贴板")
+            Text("PNG · 自动复制到剪贴板 · 选区截屏 \(model.screenshotHotKey.display)")
                 .font(.system(size: 10.5))
                 .foregroundStyle(.tertiary)
         }
