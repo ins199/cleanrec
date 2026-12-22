@@ -210,8 +210,13 @@
       editable = true;
       annotations = [];
       curTool = null;
+      canvas.style.cursor = 'default';
       positionToolbar();
       draw();
+    }
+
+    function updateToolCursor() {
+      canvas.style.cursor = editable ? (curTool ? 'crosshair' : 'default') : 'crosshair';
     }
 
     function undo() {
@@ -259,6 +264,7 @@
         toolbar.querySelectorAll('[data-tool]').forEach((x) => {
           x.classList.toggle('active', x.dataset.tool === curTool);
         });
+        updateToolCursor();
       });
     });
     document.getElementById('tb-undo').addEventListener('click', undo);
@@ -349,6 +355,7 @@
         toolbar.querySelectorAll('[data-tool]').forEach((x) => {
           x.classList.toggle('active', x.dataset.tool === curTool);
         });
+        updateToolCursor();
       }
     });
   </script>

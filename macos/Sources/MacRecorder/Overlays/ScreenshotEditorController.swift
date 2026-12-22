@@ -272,6 +272,7 @@ final class ScreenshotEditorView: NSView {
         buildToolbar()
         needsDisplay = true
         window?.makeFirstResponder(self)
+        window?.invalidateCursorRects(for: self)
     }
 
     func undo() {
@@ -370,6 +371,7 @@ final class ScreenshotEditorView: NSView {
             let t: ScreenshotEditorTool = b.tag == 1 ? .rect : b.tag == 2 ? .ellipse : b.tag == 3 ? .arrow : .brush
             b.contentTintColor = (t == currentTool) ? .systemYellow : .white
         }
+        window?.invalidateCursorRects(for: self)
     }
 
     // MARK: - 鼠标
@@ -556,6 +558,17 @@ final class ScreenshotEditorView: NSView {
     }
 
     override func resetCursorRects() {
-        addCursorRect(bounds, cursor: .crosshair)
+        if isEditing {
+            // 编辑状态：默认指针；只有选了工具且在选区内才显示十字
+            addCursorRect(bounds, cursor: .arrow)
+            if currentTool != nil {
+                addCursorRect(selectionRect, cursor: .crosshair)
+            }
+            if let toolbar {
+                addCursorRect(toolbar.frame, cursor: .arrow)
+            }
+        } else {
+            addCursorRect(bounds, cursor: .crosshair)
+        }
     }
 }
