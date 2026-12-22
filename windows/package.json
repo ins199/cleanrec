@@ -1,7 +1,7 @@
 {
   "name": "cleanrec",
   "productName": "CleanRec",
-  "version": "1.0.7",
+  "version": "1.0.9",
   "description": "无广告的跨平台录屏 / 截屏工具（Windows 端，基于 Electron + ScreenCaptureKit 同级系统能力）",
   "main": "main.js",
   "author": "ins199",
