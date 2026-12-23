@@ -477,7 +477,19 @@ ipcMain.handle('sources:list', async (_e, opts) => {
   }));
 });
 
-ipcMain.handle('screenshot:capture', (_e, opts) => captureScreenshot(opts));
+ipcMain.handle('screenshot:capture', async (_e, opts) => {
+  // 截屏时先把主窗口藏起来（不会弹到最前，也不会把自己截进画面），截完恢复
+  const winVisible = !!(mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible());
+  if (winVisible) mainWindow.hide();
+  try {
+    return await captureScreenshot(opts);
+  } finally {
+    if (winVisible && mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.show();
+      mainWindow.focus();
+    }
+  }
+});
 
 ipcMain.handle('overlay:select-area', async (_e, payload) => {
   const { displayId = null } = payload || {};

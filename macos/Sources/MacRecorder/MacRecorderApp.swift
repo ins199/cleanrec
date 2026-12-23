@@ -15,6 +15,8 @@ struct MacRecorderApp: App {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    static weak var shared: AppDelegate?
+
     private let model = AppModel.shared
     private var mainWindow: NSWindow?
     private var statusItem: NSStatusItem?
@@ -23,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Lifecycle
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        AppDelegate.shared = self
         applyActivationPolicy()
         setupMainMenu()
         setupMainWindow()
@@ -53,6 +56,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         showMainWindow()
         return true
+    }
+
+    /// 截图/选区前把主窗口藏起来（激活应用时不会把主窗口顶到最前，也不会被截进画面）。
+    /// 返回调用前主窗口是否可见，用于截完后恢复。
+    func hideMainWindowForCapture() -> Bool {
+        guard let win = mainWindow, win.isVisible else { return false }
+        win.orderOut(nil)
+        return true
+    }
+
+    func restoreMainWindow(wasVisible: Bool) {
+        if wasVisible {
+            showMainWindow()
+        }
     }
 
     // MARK: - Menu

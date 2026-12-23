@@ -576,6 +576,9 @@ final class AppModel: ObservableObject {
     }
 
     private func captureScreenshot(kind: ScreenshotKind, area: AreaSelection?) async {
+        let wasVisible = AppDelegate.shared?.hideMainWindowForCapture() ?? false
+        defer { AppDelegate.shared?.restoreMainWindow(wasVisible: wasVisible) }
+
         if kind == .area {
             await runScreenshotEditor()
             return
